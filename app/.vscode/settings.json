@@ -1,0 +1,9 @@
+{
+    "intelephense.diagnostics.enable": false,
+    "intelephense.completion.enable": true,
+    "php.validate.enable": false,
+    "php.suggest.basic": false,
+    "phpstan.enabled": false,
+    "psalm.enabled": false,
+    "laravel-extra-intellisense.models": false
+}
