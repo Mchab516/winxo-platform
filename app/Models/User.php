@@ -44,4 +44,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Task::class, 'creator_id');
     }
+
+    public function taskComments()
+    {
+        return $this->hasMany(TaskComment::class);
+    }
+
 }

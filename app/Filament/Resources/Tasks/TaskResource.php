@@ -5,45 +5,49 @@ namespace App\Filament\Resources\Tasks;
 use App\Models\Task;
 
 use Filament\Resources\Resource;
-use Filament\Forms;
 use Filament\Schemas\Schema;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\Filter;
+use Filament\Forms;
 use Filament\Tables;
 use Filament\Tables\Table;
 
-// Actions génériques Filament v4
 use Filament\Actions\ViewAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 
-use Illuminate\Support\Facades\Auth;
-
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\BadgeColumn;
 
 use BackedEnum;
 use UnitEnum;
 
+
+use Illuminate\Support\Facades\Auth;
+
 use App\Filament\Resources\Tasks\Pages;
+use App\Filament\Resources\Tasks\TaskCommentsRelationManager;
 
 class TaskResource extends Resource
 {
     protected static ?string $model = Task::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document';
-    protected static string|UnitEnum|null $navigationGroup = 'Gestion des Tâches';
+    protected static string|UnitEnum|null  $navigationGroup = 'Gestion des Tâches';
+    
 
     public static function form(Schema $schema): Schema
     {
-        return $schema->columns([
-            Forms\Components\TextInput::make('title')
-                ->label('Titre')
-                ->required()
-                ->columnSpanFull(),
+        return $schema->components([
 
-            Forms\Components\Textarea::make('description')
-                ->label('Description')
-                ->rows(4)
-                ->columnSpanFull(),
+            Forms\Components\TextInput::make('title')
+            ->label('Titre')
+            ->required()
+            ->minLength(3)
+            ->maxLength(150),
+
+        Forms\Components\Textarea::make('description')
+            ->label('Description')
+            ->maxLength(2000),
+
 
             Forms\Components\Select::make('department_id')
                 ->label('Département')
@@ -78,8 +82,7 @@ class TaskResource extends Resource
             Forms\Components\Select::make('assignedUsers')
                 ->label('Utilisateurs assignés')
                 ->relationship('assignedUsers', 'name')
-                ->multiple()
-                ->columnSpanFull(),
+                ->multiple(),
 
             Forms\Components\Hidden::make('creator_id')
                 ->default(fn () => Auth::id()),
@@ -89,60 +92,90 @@ class TaskResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('title')
+                Tables\Columns\TextColumn::make('title')
                     ->label('Titre')
-                    ->sortable()
-                    ->searchable(),
-
-                TextColumn::make('department.name')
+                    ->searchable()
+                    ->limit(40),
+    
+                Tables\Columns\TextColumn::make('department.name')
                     ->label('Département')
-                    ->sortable(),
-
-                BadgeColumn::make('priority')
+                    ->sortable()
+                    ->toggleable(),
+    
+                Tables\Columns\TextColumn::make('priority')
                     ->label('Priorité')
+                    ->badge()
                     ->colors([
                         'success' => 'low',
                         'primary' => 'normal',
                         'warning' => 'high',
-                        'danger' => 'critical',
+                        'danger'  => 'critical',
                     ])
-                    ->formatStateUsing(fn($state) => match ($state) {
+                    ->sortable(),
+    
+                Tables\Columns\TextColumn::make('status')
+                    ->label('Statut')
+                    ->badge()
+                    ->colors([
+                        'gray'    => 'not_started',
+                        'info'    => 'in_progress',
+                        'warning' => 'paused',
+                        'danger'  => 'late',
+                        'success' => 'completed',
+                    ])
+                    ->sortable(),
+    
+                Tables\Columns\TextColumn::make('deadline')
+                    ->label('Deadline')
+                    ->date('d/m/Y')
+                    ->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('department_id')
+                    ->label('Département')
+                    ->relationship('department', 'name'),
+    
+                SelectFilter::make('priority')
+                    ->label('Priorité')
+                    ->options([
                         'low' => 'Faible',
                         'normal' => 'Normale',
                         'high' => 'Élevée',
                         'critical' => 'Critique',
-                        default => ucfirst($state),
-                    }),
-
-                BadgeColumn::make('status')
+                    ]),
+    
+                SelectFilter::make('status')
                     ->label('Statut')
-                    ->colors([
-                        'gray' => 'not_started',
-                        'info' => 'in_progress',
-                        'warning' => 'paused',
-                        'danger' => 'late',
-                        'success' => 'completed',
-                    ])
-                    ->formatStateUsing(fn($state) => match ($state) {
+                    ->options([
                         'not_started' => 'Non commencée',
                         'in_progress' => 'En cours',
                         'paused' => 'En pause',
                         'late' => 'En retard',
                         'completed' => 'Terminée',
-                        default => ucfirst($state),
+                    ]),
+    
+                Filter::make('deadline_range')
+                    ->form([
+                        Forms\Components\DatePicker::make('from')->label('Du'),
+                        Forms\Components\DatePicker::make('to')->label('Au'),
+                    ])
+                    ->query(function ($query, array $data) {
+                        return $query
+                            ->when($data['from'] ?? null, fn($q, $date) => $q->whereDate('deadline', '>=', $date))
+                            ->when($data['to'] ?? null,   fn($q, $date) => $q->whereDate('deadline', '<=', $date));
                     }),
-
-                TextColumn::make('deadline')
-                    ->label('Deadline')
-                    ->date('d/m/Y'),
             ])
-            ->actions([ // Le P1007 (deprecated) restera, mais le code fonctionne.
+            ->actions([
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
-            ]);
+            ])
+            
+            ;
     }
+    
 
     public static function getPages(): array
     {
@@ -153,4 +186,14 @@ class TaskResource extends Resource
             'edit' => Pages\EditTask::route('/{record}/edit'),
         ];
     }
+
+    public static function getRelations(): array
+    {
+        return [
+            TaskCommentsRelationManager::class,
+        ];
+    }
+
+
+
 }

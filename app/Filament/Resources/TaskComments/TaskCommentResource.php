@@ -2,49 +2,89 @@
 
 namespace App\Filament\Resources\TaskComments;
 
-use App\Filament\Resources\TaskComments\Pages\CreateTaskComment;
-use App\Filament\Resources\TaskComments\Pages\EditTaskComment;
-use App\Filament\Resources\TaskComments\Pages\ListTaskComments;
-use App\Filament\Resources\TaskComments\Schemas\TaskCommentForm;
-use App\Filament\Resources\TaskComments\Tables\TaskCommentsTable;
 use App\Models\TaskComment;
-use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
+use Filament\Forms;
+use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Support\Icons\Heroicon;
+
+// 👉 types exacts exigés par Resource en v4
+use BackedEnum;
+use UnitEnum;
+
+// Actions v4
+use Filament\Actions\ViewAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
 
 class TaskCommentResource extends Resource
 {
     protected static ?string $model = TaskComment::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    // v4: BackedEnum|string|null
+    protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static ?string $recordTitleAttribute = 'title';
+    // v4: UnitEnum|string|null (type doit matcher exactement)
+    protected static string|UnitEnum|null $navigationGroup = 'Gestion des Tâches';
+
+    protected static ?string $recordTitleAttribute = 'comment';
 
     public static function form(Schema $schema): Schema
     {
-        return TaskCommentForm::configure($schema);
+        return $schema->components([
+            Forms\Components\Select::make('task_id')
+                ->label('Tâche')
+                ->relationship('task', 'title')
+                ->searchable()
+                ->required(),
+
+            Forms\Components\Select::make('user_id')
+                ->label('Auteur')
+                ->relationship('user', 'name')
+                ->searchable()
+                ->default(fn () => auth()->id()) // auto: l’utilisateur actuel
+                ->required(),
+
+            Forms\Components\Textarea::make('comment')
+                ->label('Commentaire')
+                ->rows(4)
+                ->required(),
+
+            // Si tu veux gérer des pièces jointes (colonne JSON `files`)
+            // Forms\Components\FileUpload::make('files')->multiple(),
+        ]);
     }
 
     public static function table(Table $table): Table
     {
-        return TaskCommentsTable::configure($table);
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('task.title')->label('Tâche')->searchable(),
+                Tables\Columns\TextColumn::make('user.name')->label('Auteur')->badge(),
+                Tables\Columns\TextColumn::make('comment')->label('Commentaire')->wrap()->limit(100),
+                Tables\Columns\TextColumn::make('created_at')->label('Créé')->since(),
+            ])
+            ->actions([
+                ViewAction::make(),
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->defaultSort('created_at', 'desc');
     }
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListTaskComments::route('/'),
-            'create' => CreateTaskComment::route('/create'),
-            'edit' => EditTaskComment::route('/{record}/edit'),
+            'index'  => Pages\ListTaskComments::route('/'),
+            'create' => Pages\CreateTaskComment::route('/create'),
+            'edit'   => Pages\EditTaskComment::route('/{record}/edit'),
         ];
     }
 }
