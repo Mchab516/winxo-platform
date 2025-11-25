@@ -11,6 +11,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Forms;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Actions\Action;
 
 use Filament\Actions\ViewAction;
 use Filament\Actions\EditAction;
@@ -167,12 +168,7 @@ class TaskResource extends Resource
                             ->when($data['to'] ?? null,   fn($q, $date) => $q->whereDate('deadline', '<=', $date));
                     }),
             ])
-            ->actions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            
+        
             ;
     }
     

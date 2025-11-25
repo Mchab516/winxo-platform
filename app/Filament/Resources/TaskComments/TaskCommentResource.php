@@ -9,6 +9,8 @@ use Filament\Forms;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Support\Icons\Heroicon;
+use App\Filament\Resources\TaskComments\Pages;
+
 
 // 👉 types exacts exigés par Resource en v4
 use BackedEnum;
@@ -35,16 +37,19 @@ class TaskCommentResource extends Resource
     {
         return $schema->components([
             Forms\Components\Select::make('task_id')
-                ->label('Tâche')
-                ->relationship('task', 'title')
-                ->searchable()
-                ->required(),
+            ->label('Tâche')
+            ->relationship('task', 'title')
+            ->searchable()
+            ->preload()      // <—
+            ->required(),
 
-            Forms\Components\Select::make('user_id')
+
+                Forms\Components\Select::make('user_id')
                 ->label('Auteur')
                 ->relationship('user', 'name')
-                ->searchable()
-                ->default(fn () => auth()->id()) // auto: l’utilisateur actuel
+                ->default(fn () => auth()->id())
+                ->disabled()          // l’utilisateur ne peut pas changer
+                ->dehydrated(true)    // mais la valeur est bien postée
                 ->required(),
 
             Forms\Components\Textarea::make('comment')
