@@ -50,4 +50,20 @@ class User extends Authenticatable
         return $this->hasMany(TaskComment::class);
     }
 
+    /**
+     * Actions assignées à cet utilisateur (table pivot action_user)
+     */
+    public function actionsAssigned()
+    {
+        return $this->belongsToMany(Action::class, 'action_user');
+    }
+
+    /**
+     * Actions créées par cet utilisateur
+     */
+    public function actionsCreated()
+    {
+        return $this->hasMany(Action::class, 'creator_id');
+    }
+
 }

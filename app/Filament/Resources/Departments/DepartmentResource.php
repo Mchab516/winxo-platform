@@ -24,6 +24,8 @@ use App\Filament\Resources\Departments\Pages\EditDepartment;
 use BackedEnum;
 use UnitEnum;
 
+use App\Filament\Resources\Departments\RelationManagers\TasksRelationManager;
+
 
 class DepartmentResource extends Resource
 {
@@ -50,6 +52,13 @@ class DepartmentResource extends Resource
                 ->label('Description')
                 ->nullable()
                 ->rows(3),
+
+            Forms\Components\Select::make('director_id')
+                ->label('Directeur de département')
+                ->relationship('director', 'name')
+                ->searchable()
+                ->preload()
+                ->nullable(),
         ]);
     }
 
@@ -66,6 +75,12 @@ class DepartmentResource extends Resource
                     ->limit(40)
                     ->wrap(),
 
+                TextColumn::make('director.name')
+                    ->label('Directeur')
+                    ->placeholder('Non défini')
+                    ->sortable()
+                    ->toggleable(),
+
                 TextColumn::make('created_at')
                     ->label('Créé le')
                     ->dateTime('d/m/Y H:i'),
@@ -76,6 +91,13 @@ class DepartmentResource extends Resource
                 EditAction::make(),
                 DeleteAction::make(),
             ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            TasksRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
